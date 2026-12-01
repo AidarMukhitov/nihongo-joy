@@ -1,6 +1,7 @@
 package ru.nihongojoy.app;
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.MediaRecorder;
@@ -41,6 +42,15 @@ public class MainActivity extends Activity {
   web.getSettings().setAllowContentAccess(false);
   web.getSettings().setMediaPlaybackRequiresUserGesture(false);
   web.addJavascriptInterface(new LocalBridge(),"AndroidApp");
+  web.setWebChromeClient(new WebChromeClient() {
+   @Override public boolean onJsConfirm(WebView view,String url,String message,JsResult result) {
+    new AlertDialog.Builder(MainActivity.this).setTitle("Nihongo Joy").setMessage(message)
+     .setPositiveButton(android.R.string.ok,(dialog,which)->result.confirm())
+     .setNegativeButton(android.R.string.cancel,(dialog,which)->result.cancel())
+     .setOnCancelListener(dialog->result.cancel()).show();
+    return true;
+   }
+  });
   web.setWebViewClient(new WebViewClient() {
    @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r) { return true; }
    @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r) {

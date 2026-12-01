@@ -80,6 +80,7 @@ jobs:
             adb shell svc data disable
             adb shell dumpsys webviewupdate > test-results/android-webview.txt
             gradle --no-daemon :app:connectedReleaseAndroidTest
+            adb pull /sdcard/Android/data/ru.nihongojoy.app/files/android-home.png test-results/android-home.png
             adb logcat -d > test-results/android-logcat.txt
       - name: Package distributable files
         run: |

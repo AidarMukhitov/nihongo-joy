@@ -19,6 +19,9 @@ import android.webkit.WebView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.uiautomator.UiDevice;
+import androidx.test.uiautomator.UiObject;
+import androidx.test.uiautomator.UiSelector;
 
 import org.json.JSONObject;
 import org.json.JSONTokener;
@@ -285,7 +288,31 @@ public final class OfflineAppTest {
             assertTrue(
                     "Navigating back must preserve completed progress",
                     Boolean.TRUE.equals(js(scenario, completedFirstStepIsStored())));
+
+            // Schedule the confirm outside evaluateJavascript's callback: confirm blocks JS.
+            String importScript = "setTimeout(function(){window.importNativeProgress("
+                    + "JSON.stringify(C.defaults()));},100); return true;";
+            js(scenario, importScript);
+            clickDialogButton("android:id/button2");
+            assertTrue("Cancelling restore must preserve progress",
+                    Boolean.TRUE.equals(js(scenario, completedFirstStepIsStored())));
+            js(scenario, importScript);
+            clickDialogButton("android:id/button1");
+            awaitJs(scenario, "return Object.keys(state.steps).length === 0"
+                    + " && JSON.parse(localStorage.getItem('" + STORAGE_KEY
+                    + "')).steps['1'] === undefined;", "Confirming restore did not replace progress");
+
+            UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+                    .takeScreenshot(new File(target.getExternalFilesDir(null), "android-home.png"));
         }
+    }
+
+    private static void clickDialogButton(String resourceId) throws Exception {
+        UiObject button = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+                .findObject(new UiSelector().resourceId(resourceId));
+        assertTrue("Native confirmation dialog is missing", button.waitForExists(5000));
+        button.click();
+        assertTrue("Confirmation dialog did not close", button.waitUntilGone(5000));
     }
 
     private static void openFirstLesson(ActivityScenario<MainActivity> scenario)
