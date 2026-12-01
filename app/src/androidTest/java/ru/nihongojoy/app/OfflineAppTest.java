@@ -87,9 +87,10 @@ public final class OfflineAppTest {
                     "/index.html",
                     js(scenario, "return location.pathname;"));
             assertEquals(
-                    "Expected 24 lessons",
-                    24,
+                    "Expected 60 lessons",
+                    60,
                     ((Number) js(scenario, "return data.lessons.length;")).intValue());
+            playAndAwaitEnd(scenario, "play(data.lessons[59].dialogue[0].audio);", "New chapter 60 audio");
             assertEquals(
                     "Expected 100 kanji",
                     100,

@@ -1,4 +1,5 @@
 const{test,expect}=require('@playwright/test');
+const course=require('../../web/course.json');
 async function practice(page){await page.goto('/');await expect(page.locator('[data-action="trainingStart"][data-value="daily"]')).toBeVisible();await page.locator('.bottom-nav [data-value="practice"]').click();}
 test('dictation, mistake persistence and two independent rounds',async({page})=>{
  await practice(page);await page.locator('[data-action="trainingStart"][data-value="dictation"]').click();
@@ -21,13 +22,14 @@ test('revealing answer cannot earn success and IME input remains intact',async({
  expect(await page.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('nihongo-joy-v1')).mistakes).length)).toBe(1);
  await expect(page.locator('#trainingAnswer')).toBeDisabled();
 });
-test('all 24 chapters, both roles and 12 pronunciation topics have usable content',async({page})=>{
- test.setTimeout(90000);
+test('all 60 chapters, both roles and 12 pronunciation topics have usable content',async({page})=>{
+ test.setTimeout(180000);
+ expect(course.lessons).toHaveLength(60);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await practice(page);
- for(let id=1;id<=24;id++){
-  await page.locator('.bottom-nav [data-value="course"]').click();await page.locator(`[data-action="lesson"][data-value="${id}"]`).click();await expect(page.locator('.dialogue-line')).toHaveCount(6);
+ for(const chapter of course.lessons){const id=chapter.id;
+  await page.locator('.bottom-nav [data-value="course"]').click();await page.locator(`[data-action="lesson"][data-value="${id}"]`).click();await expect(page.locator('.dialogue-line')).toHaveCount(chapter.dialogue.length);
   for(const step of [1,2,3]){await page.locator(`[data-action="step"][data-value="${step}"]`).click();await expect(page.locator('#app')).not.toBeEmpty();}
-  for(const role of ['A','B']){await page.locator(`[data-action="role"][data-value="${role}"]`).click();await expect(page.locator('.speak-line')).toHaveCount(3);}
+  for(const role of ['A','B']){await page.locator(`[data-action="role"][data-value="${role}"]`).click();await expect(page.locator('.speak-line')).toHaveCount(chapter.dialogue.filter(line=>line.speaker===role).length);}
  }
  await page.locator('.bottom-nav [data-value="practice"]').click();await page.locator('[data-action="pronunciation"]').click();await expect(page.locator('#app details')).toHaveCount(12);expect(errors).toEqual([]);
 });

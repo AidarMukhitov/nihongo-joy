@@ -8,7 +8,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -90,7 +90,7 @@ jobs:
           mkdir -p release
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk > release/APK_SIGNATURE.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/release/app-release.apk > release/APK_METADATA.txt
-          cp app/build/outputs/apk/release/app-release.apk release/nihongo-joy-1.1.0.apk
+          cp app/build/outputs/apk/release/app-release.apk release/nihongo-joy-1.2.0.apk
           cp THIRD_PARTY_NOTICES.md CONTENT-LICENSE.md web/
           cd web && zip -qr ../release/nihongo-joy-audio-and-textbook.zip audio audio-manifest.json course.json textbook.html THIRD_PARTY_NOTICES.md CONTENT-LICENSE.md && cd ..
           cp README.md docs/INSTALL-ANDROID.md THIRD_PARTY_NOTICES.md release/

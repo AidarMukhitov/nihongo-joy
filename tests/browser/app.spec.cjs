@@ -8,7 +8,7 @@ test('phone navigation, kana, kanji and all chapter stages render',async({page})
  await page.locator('[data-action="kana"]').first().click();await expect(page.locator('dialog')).toBeVisible();await page.getByRole('button',{name:'Знак знаком',exact:true}).click();
  await expect(page.locator('.kana-tile.learned')).toHaveCount(1);
  await page.locator('[data-action="scriptTab"][data-value="kanji"]').click();await expect(page.locator('.kanji-grid button')).toHaveCount(100);
- await page.locator('.bottom-nav [data-value="course"]').click();await expect(page.locator('.lesson-card')).toHaveCount(24);
+ await page.locator('.bottom-nav [data-value="course"]').click();await expect(page.locator('.lesson-card')).toHaveCount(60);
  await page.locator('.lesson-card').first().click();await expect(page.locator('.dialogue-line')).toHaveCount(6);
  for(const s of ['1','2','3']){await page.locator('[data-action="step"][data-value="'+s+'"]').click();await expect(page.locator('#app')).not.toBeEmpty();}
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();expect(errors).toEqual([]);

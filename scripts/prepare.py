@@ -50,16 +50,16 @@ def make_kana(kata=False):
     return {'basic':row_items(rows,kata),'voiced':row_items(voiced,kata),'yoon':yoon,'extra':extra}
 
 def main():
-    lessons=load('lessons-01-12.json')+load('lessons-13-24.json')
+    lessons=sorted([lesson for source in sorted((ROOT/'content').glob('lessons-*.json')) for lesson in load(source.name)],key=lambda lesson:lesson['id'])
     kanji=load('kanji.json'); pronunciation=load('pronunciation.json')
-    result={'version':1,'lessons':lessons,'kanji':kanji,'pronunciation':pronunciation,'kana':{'hiragana':make_kana(),'katakana':make_kana(True)}}
+    result={'version':1,'releaseVersion':'1.2.0','sections':load('course-sections.json'),'lessons':lessons,'kanji':kanji,'pronunciation':pronunciation,'kana':{'hiragana':make_kana(),'katakana':make_kana(True)}}
     manifest={}
     def attach(item,text):
         key=hid('tohoku-f01-neutral|'+text)
         item['audio']=key
         manifest[key]={'text':text,'voice':'tohoku-f01-neutral','synthetic':True,'file':'audio/'+key+'.mp3'}
     for lesson in lessons:
-        for item in lesson['dialogue']: attach(item,speech_text(item['ja']))
+        for item in lesson['dialogue']: attach(item,speech_text(item.get('speech',item['ja'])))
         for item in lesson['vocab']:
             item['id']='w_'+hid(item['ja']+'|'+item['kana']+'|'+item['ru'])
             attach(item,item['kana'])
