@@ -61,7 +61,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk release/nihongo-joy-1.0.0.apk
           cd web && zip -qr ../release/nihongo-joy-audio-and-textbook.zip audio audio-manifest.json course.json textbook.html && cd ..
           cp README.md docs/INSTALL-ANDROID.md THIRD_PARTY_NOTICES.md release/
-          sha256sum release/*.apk release/*.zip release/*.pdf > release/SHA256SUMS.txt
+          (cd release && sha256sum *.apk *.zip *.pdf > SHA256SUMS.txt)
           printf '%s\n' "$GITHUB_SHA" > release/SOURCE_COMMIT.txt
       - uses: actions/upload-artifact@v4
         if: always()

@@ -9,6 +9,12 @@ def load(name):
 def hid(value):
     return hashlib.sha256(value.encode('utf-8')).hexdigest()[:20]
 
+def speech_text(text):
+    # Keep sentence context, but disambiguate readings important to this course.
+    for source,reading in [('十分ぐらい','じゅっぷんぐらい'),('二十八歳','にじゅうはっさい'),('三つ目','みっつめ'),('一人','ひとり'),('何時','なんじ'),('Tシャツ','ティーシャツ')]:
+        text=text.replace(source,reading)
+    return text
+
 rows = [
  ('あいうえお','a i u e o'),('かきくけこ','ka ki ku ke ko'),
  ('さしすせそ','sa shi su se so'),('たちつてと','ta chi tsu te to'),
@@ -53,7 +59,7 @@ def main():
         item['audio']=key
         manifest[key]={'text':text,'voice':'tohoku-f01-neutral','synthetic':True,'file':'audio/'+key+'.mp3'}
     for lesson in lessons:
-        for item in lesson['dialogue']: attach(item,item['ja'])
+        for item in lesson['dialogue']: attach(item,speech_text(item['ja']))
         for item in lesson['vocab']:
             item['id']='w_'+hid(item['ja']+'|'+item['kana']+'|'+item['ru'])
             attach(item,item['kana'])
@@ -61,9 +67,13 @@ def main():
     for item in pronunciation:
         for example in item['examples']:attach(example,example['ja'])
     for table in result['kana'].values():
-        for group in table.values():
+        for group_name,group in table.items():
             for item in group:
-                if item:attach(item,item['kana'])
+                if item:
+                    # Isolated alphabet は/へ are ha/he, distinct from particles.
+                    text=item['kana']
+                    if group_name=='basic':text={'は':'ハ','へ':'ヘ','を':'オ'}.get(text,text)
+                    attach(item,text)
     result['stats']={'chapters':len(lessons),'activities':len(lessons)*4,'audioCount':len(manifest),'vocabCount':len({w['id'] for l in lessons for w in l['vocab']}),'kanjiCount':len(kanji)}
     (ROOT/'web').mkdir(exist_ok=True)
     for name,value in [('course.json',result),('audio-manifest.json',manifest)]:
