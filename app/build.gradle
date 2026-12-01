@@ -1,0 +1,9 @@
+plugins { id 'com.android.application' }
+android {
+ namespace 'ru.nihongojoy.app'
+ compileSdk 35
+ defaultConfig { applicationId 'ru.nihongojoy.app'; minSdk 26; targetSdk 35; versionCode 1; versionName '1.0.0' }
+ signingConfigs { release { if (System.getenv('SIGNING_KEYSTORE')) { storeFile file(System.getenv('SIGNING_KEYSTORE')); storePassword System.getenv('SIGNING_PASSWORD'); keyAlias 'nihongo-joy'; keyPassword System.getenv('SIGNING_PASSWORD') } } }
+ buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false } }
+ sourceSets { main { assets.srcDirs = ['../web'] } }
+}

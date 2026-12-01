@@ -1,0 +1,1 @@
+{"name":"nihongo-joy","version":"1.0.0","private":true,"description":"Offline Android Japanese course — browser verification tooling","devDependencies":{"@playwright/test":"1.56.1"},"scripts":{"test":"node --test tests/core.test.cjs","test:browser":"playwright test"}}

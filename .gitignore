@@ -1,0 +1,16 @@
+.gradle/
+**/build/
+local.properties
+*.jks
+*.keystore
+*.apk
+*.aab
+node_modules/
+test-results/
+.tools/
+web/audio/
+web/course.json
+web/audio-manifest.json
+web/textbook.html
+release/
+__pycache__/
