@@ -302,8 +302,6 @@ public final class OfflineAppTest {
                     + " && JSON.parse(localStorage.getItem('" + STORAGE_KEY
                     + "')).steps['1'] === undefined;", "Confirming restore did not replace progress");
 
-            UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-                    .takeScreenshot(new File(target.getExternalFilesDir(null), "android-home.png"));
         }
     }
 
