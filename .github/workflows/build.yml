@@ -27,6 +27,7 @@ jobs:
           python3 scripts/validate.py
           node --test tests/core.test.cjs
           node --check web/app.js
+          node --check web/training.js
       - name: Create offline Japanese recordings
         run: python3 scripts/generate_audio.py
       - name: Validate complete audio coverage
@@ -57,13 +58,37 @@ jobs:
           SIGNING_KEYSTORE: ${{ runner.temp }}/nihongo-joy.jks
           SIGNING_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: gradle --no-daemon :app:assembleRelease
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Android 15 offline release integration
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SIGNING_KEYSTORE: ${{ runner.temp }}/nihongo-joy.jks
+          SIGNING_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          script: |
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb shell dumpsys webviewupdate > test-results/android-webview.txt
+            gradle --no-daemon :app:connectedReleaseAndroidTest
+            adb logcat -d > test-results/android-logcat.txt
       - name: Package distributable files
         run: |
           mkdir -p release
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk > release/APK_SIGNATURE.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/release/app-release.apk > release/APK_METADATA.txt
-          cp app/build/outputs/apk/release/app-release.apk release/nihongo-joy-1.0.0.apk
-          cd web && zip -qr ../release/nihongo-joy-audio-and-textbook.zip audio audio-manifest.json course.json textbook.html && cd ..
+          cp app/build/outputs/apk/release/app-release.apk release/nihongo-joy-1.1.0.apk
+          cp THIRD_PARTY_NOTICES.md CONTENT-LICENSE.md web/
+          cd web && zip -qr ../release/nihongo-joy-audio-and-textbook.zip audio audio-manifest.json course.json textbook.html THIRD_PARTY_NOTICES.md CONTENT-LICENSE.md && cd ..
           cp README.md docs/INSTALL-ANDROID.md THIRD_PARTY_NOTICES.md release/
           (cd release && sha256sum *.apk *.zip *.pdf > SHA256SUMS.txt)
           printf '%s\n' "$GITHUB_SHA" > release/SOURCE_COMMIT.txt
@@ -75,6 +100,8 @@ jobs:
             release/
             test-results/
             web/audio-manifest.json
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
           if-no-files-found: warn
       - name: Remove temporary signing key
         if: always()

@@ -12,5 +12,7 @@ web/audio/
 web/course.json
 web/audio-manifest.json
 web/textbook.html
+web/THIRD_PARTY_NOTICES.md
+web/CONTENT-LICENSE.md
 release/
 __pycache__/

@@ -33,4 +33,5 @@ if '--audio' in sys.argv:
         p=ROOT/'web'/item['file'];assert p.is_file() and p.stat().st_size>500, key
         assert hashlib.sha256(p.read_bytes()).hexdigest()==item['sha256'],key
         assert item['durationSeconds']>=.1,key
+        assert item['peakDb']>=-60,key
 print(json.dumps({'chapters':24,'activities':96,'kanji':len(d['kanji']),'hiragana':46,'katakana':46,'pronunciationTopics':12,'audioReferences':len(references),'audioFilesChecked':'--audio' in sys.argv}))

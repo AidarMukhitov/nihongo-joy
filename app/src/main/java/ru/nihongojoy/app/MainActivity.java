@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
   getWindow().setNavigationBarColor(0xfff6f7f9);
   getWindow().getDecorView().setSystemUiVisibility(0x00002000 | 0x00000010);
   recording = new File(getCacheDir(), "practice.m4a");
+  recording.delete(); // A previous process may have been killed without onDestroy.
   FrameLayout root = new FrameLayout(this);
   root.setOnApplyWindowInsetsListener((v, i) -> { v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom()); return i.consumeSystemWindowInsets(); });
   web = new WebView(this);
