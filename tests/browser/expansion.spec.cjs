@@ -1,8 +1,23 @@
 const {test,expect}=require('@playwright/test');
 const course=require('../../web/course.json');
 
+test('dictation supplies meaning when the same sound has different spellings',async({page})=>{
+ await page.goto('/');
+ await expect(page.locator('[data-action="trainingStart"][data-value="daily"]')).toBeVisible();
+ await page.evaluate(()=>{state.lastLesson=50;C.practicePool=(_state,pool)=>[pool.find(w=>w.ja==='飴')];JoyTraining.start('dictation');});
+ await expect(page.locator('.meaning-context')).toContainText('конфета');
+ await page.locator('#trainingAnswer').fill('雨');await page.locator('#trainingForm button[type="submit"]').click();
+ await expect(page.locator('.feedback')).toContainText('Пока не совпало');
+ await page.evaluate(()=>JoyTraining.start('dictation'));
+ await page.locator('#trainingAnswer').fill('あめ');await page.locator('#trainingForm button[type="submit"]').click();
+ await expect(page.locator('.feedback')).toContainText('Верно');
+ await page.evaluate(()=>JoyTraining.start('recall'));
+ await expect(page.locator('.question')).toContainText('конфета');await expect(page.locator('.meaning-context')).toHaveCount(0);
+});
+
 test('listening choices never reject another translation of the same recording',async({page})=>{
  await page.goto('/');
+ await expect(page.locator('[data-action="trainingStart"][data-value="daily"]')).toBeVisible();
  const results=await page.evaluate(()=>{
   const original=C.shuffle,results=[];
   try {for(const ja of ['予約','雨']){
