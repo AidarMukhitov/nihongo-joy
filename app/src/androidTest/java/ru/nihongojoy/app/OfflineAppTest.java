@@ -297,6 +297,16 @@ public final class OfflineAppTest {
             assertTrue("Cancelling restore must preserve progress",
                     Boolean.TRUE.equals(js(scenario, completedFirstStepIsStored())));
             js(scenario, importScript);
+            assertTrue("Confirmation should be open before Activity recreation",
+                    UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+                            .findObject(new UiSelector().resourceId("android:id/button1"))
+                            .waitForExists(5000));
+            scenario.recreate();
+            awaitJs(scenario, "return typeof data !== 'undefined' && data"
+                    + " && typeof state !== 'undefined' && state.steps['1']"
+                    + " && state.steps['1'][0] === 0;",
+                    "Recreating with an open confirmation lost existing progress");
+            js(scenario, importScript);
             clickDialogButton("android:id/button1");
             awaitJs(scenario, "return Object.keys(state.steps).length === 0"
                     + " && JSON.parse(localStorage.getItem('" + STORAGE_KEY

@@ -22,6 +22,8 @@ public class MainActivity extends Activity {
  private final Handler handler = new Handler(Looper.getMainLooper());
  private File recording;
  private String pendingExport;
+ private AlertDialog confirmation;
+ private JsResult pendingConfirmation;
  private boolean destroyed;
  private final Runnable recordingLimit = () -> stopRecording();
  private static final String HOST = "appassets.androidplatform.net";
@@ -44,10 +46,14 @@ public class MainActivity extends Activity {
   web.addJavascriptInterface(new LocalBridge(),"AndroidApp");
   web.setWebChromeClient(new WebChromeClient() {
    @Override public boolean onJsConfirm(WebView view,String url,String message,JsResult result) {
-    new AlertDialog.Builder(MainActivity.this).setTitle("Nihongo Joy").setMessage(message)
-     .setPositiveButton(android.R.string.ok,(dialog,which)->result.confirm())
-     .setNegativeButton(android.R.string.cancel,(dialog,which)->result.cancel())
-     .setOnCancelListener(dialog->result.cancel()).show();
+    finishConfirmation(false);
+    if(destroyed || isFinishing()){result.cancel();return true;}
+    pendingConfirmation=result;
+    confirmation=new AlertDialog.Builder(MainActivity.this).setTitle("Nihongo Joy").setMessage(message)
+     .setPositiveButton(android.R.string.ok,(dialog,which)->finishConfirmation(true))
+     .setNegativeButton(android.R.string.cancel,(dialog,which)->finishConfirmation(false))
+     .setOnCancelListener(dialog->finishConfirmation(false)).create();
+    confirmation.show();
     return true;
    }
   });
@@ -70,6 +76,12 @@ public class MainActivity extends Activity {
   web.loadUrl("https://"+HOST+"/index.html");
  }
  private WebResourceResponse missing() { return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",null,new ByteArrayInputStream(new byte[0])); }
+ private void finishConfirmation(boolean accepted) {
+  JsResult result=pendingConfirmation;pendingConfirmation=null;
+  AlertDialog dialog=confirmation;confirmation=null;
+  if(dialog!=null)dialog.dismiss();
+  if(result!=null){if(accepted)result.confirm();else result.cancel();}
+ }
  private void send(String method,String value) { if(!destroyed) web.evaluateJavascript("window."+method+"("+JSONObject.quote(value)+")",null); }
  private void startRecording() {
   if(recorder!=null) return;
@@ -90,7 +102,7 @@ public class MainActivity extends Activity {
  @Override public void onRequestPermissionsResult(int code,String[] p,int[] r) {super.onRequestPermissionsResult(code,p,r);if(code==10&&r.length>0&&r[0]==PackageManager.PERMISSION_GRANTED)startRecording();else if(code==10)send("nativeRecording","denied");}
  @Override protected void onPause(){stopRecording();super.onPause();}
  @Override public void onBackPressed(){web.evaluateJavascript("window.goBack && window.goBack()",null);}
- @Override protected void onDestroy(){destroyed=true;releaseRecorder();recording.delete();if(web!=null)web.destroy();super.onDestroy();}
+ @Override protected void onDestroy(){destroyed=true;finishConfirmation(false);releaseRecorder();recording.delete();if(web!=null)web.destroy();super.onDestroy();}
  public class LocalBridge {
   @JavascriptInterface public void record(){runOnUiThread(()->startRecording());}
   @JavascriptInterface public void stop(){runOnUiThread(()->stopRecording());}
