@@ -25,9 +25,11 @@ jobs:
       - name: Validate curriculum and learning logic
         run: |
           python3 scripts/validate.py
-          node --test tests/core.test.cjs
+          node --test tests/core.test.cjs tests/japanese-input.test.cjs
           node --check web/app.js
           node --check web/training.js
+          node --check web/japanese-input.js
+          node --check web/practice-input.js
       - name: Create offline Japanese recordings
         run: python3 scripts/generate_audio.py
       - name: Validate complete audio coverage
@@ -90,7 +92,7 @@ jobs:
           mkdir -p release
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk > release/APK_SIGNATURE.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/release/app-release.apk > release/APK_METADATA.txt
-          cp app/build/outputs/apk/release/app-release.apk release/nihongo-joy-1.2.0.apk
+          cp app/build/outputs/apk/release/app-release.apk release/nihongo-joy-1.3.0.apk
           cp THIRD_PARTY_NOTICES.md CONTENT-LICENSE.md web/
           cd web && zip -qr ../release/nihongo-joy-audio-and-textbook.zip audio audio-manifest.json course.json textbook.html THIRD_PARTY_NOTICES.md CONTENT-LICENSE.md && cd ..
           cp README.md docs/INSTALL-ANDROID.md THIRD_PARTY_NOTICES.md release/

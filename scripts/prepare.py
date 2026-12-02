@@ -52,7 +52,7 @@ def make_kana(kata=False):
 def main():
     lessons=sorted([lesson for source in sorted((ROOT/'content').glob('lessons-*.json')) for lesson in load(source.name)],key=lambda lesson:lesson['id'])
     kanji=load('kanji.json'); pronunciation=load('pronunciation.json')
-    result={'version':1,'releaseVersion':'1.2.0','sections':load('course-sections.json'),'lessons':lessons,'kanji':kanji,'pronunciation':pronunciation,'kana':{'hiragana':make_kana(),'katakana':make_kana(True)}}
+    result={'version':1,'releaseVersion':'1.3.0','sections':load('course-sections.json'),'lessons':lessons,'kanji':kanji,'pronunciation':pronunciation,'kana':{'hiragana':make_kana(),'katakana':make_kana(True)}}
     manifest={}
     def attach(item,text):
         key=hid('tohoku-f01-neutral|'+text)

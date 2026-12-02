@@ -3,7 +3,7 @@ const course=require('../../web/course.json');
 async function practice(page){await page.goto('/');await expect(page.locator('[data-action="trainingStart"][data-value="daily"]')).toBeVisible();await page.locator('.bottom-nav [data-value="practice"]').click();}
 test('dictation, mistake persistence and two independent rounds',async({page})=>{
  await practice(page);await page.locator('[data-action="trainingStart"][data-value="dictation"]').click();
- await page.locator('#trainingAnswer').fill('wrong');await page.locator('#trainingForm button[type="submit"]').click();await expect(page.locator('.feedback')).toContainText('Пока не совпало');
+ await page.locator('#trainingAnswer').fill('ぬぬぬ');await page.locator('#trainingForm button[type="submit"]').click();await expect(page.locator('.feedback')).toContainText('Пока не совпало');
  const mistake=await page.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('nihongo-joy-v1')).mistakes)[0]);
  await page.reload();await page.locator('.bottom-nav [data-value="practice"]').click();
  for(let i=0;i<2;i++){

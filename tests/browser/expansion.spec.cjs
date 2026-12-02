@@ -65,7 +65,8 @@ test('existing 1.1 progress survives the larger course and chapter 60 can be com
  await page.locator('[data-action="stepDone"][data-value="0"]').click();await page.reload();
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('nihongo-joy-v1')));
  expect(saved.steps['60']).toEqual([0]);expect(saved.steps['1']).toEqual([0,1,2,3]);expect(saved.steps['24']).toEqual([0]);
- for(const key of ['review','mistakes','favorites','knownKana','knownKanji','options'])expect(saved[key]).toEqual(previous[key]);
+ for(const key of ['review','mistakes','favorites','knownKana','knownKanji'])expect(saved[key]).toEqual(previous[key]);
+ expect(saved.options).toEqual({...previous.options,inputMethod:'typing'});
  expect(saved.lastLesson).toBe(60);
  await page.locator('[data-action="lesson"]').first().click();await expect(page.locator('.lesson-head h1')).toHaveText(course.lessons[59].title);
 });

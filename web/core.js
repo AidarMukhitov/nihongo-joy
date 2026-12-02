@@ -1,6 +1,6 @@
 (function(root){
  'use strict';
- const defaults=()=>({version:1,steps:{},review:{},mistakes:{},favorites:[],knownKana:[],knownKanji:[],history:{},lastLesson:1,options:{speed:1,showKana:true,romaji:true,goal:10}});
+ const defaults=()=>({version:1,steps:{},review:{},mistakes:{},favorites:[],knownKana:[],knownKanji:[],history:{},lastLesson:1,options:{speed:1,showKana:true,romaji:true,goal:10,inputMethod:'typing'}});
  const day=(now=new Date())=>`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
  function touch(s){const k=day();s.history[k]=(s.history[k]||0)+1;}
  function complete(s,id,step){const key=String(id);if(!s.steps[key])s.steps[key]=[];if(!s.steps[key].includes(step)){s.steps[key].push(step);touch(s);return true;}return false;}
@@ -37,6 +37,7 @@
   if(Number.isInteger(raw.lastLesson)&&raw.lastLesson>0&&raw.lastLesson<1000)s.lastLesson=raw.lastLesson;
   const o=raw.options||{};if([.65,.8,1,1.15].includes(o.speed))s.options.speed=o.speed;
   if(typeof o.showKana==='boolean')s.options.showKana=o.showKana;if(typeof o.romaji==='boolean')s.options.romaji=o.romaji;
+  if(['typing','kana'].includes(o.inputMethod))s.options.inputMethod=o.inputMethod;
   if([5,10,20].includes(o.goal))s.options.goal=o.goal;return s;
  }
  const api={defaults,day,touch,complete,grade,shuffle,normalizeAnswer,matchesAnswer,recordAnswer,practicePool,importState};root.JoyCore=api;if(typeof module!=='undefined')module.exports=api;

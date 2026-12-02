@@ -96,6 +96,8 @@ public final class OfflineAppTest {
                     100,
                     ((Number) js(scenario, "return data.kanji.length;")).intValue());
 
+            verifyInputWithoutJapaneseIme(scenario);
+
             js(scenario, "setPage('home'); return true;");
 
             int navigationCount = ((Number) js(
@@ -314,6 +316,106 @@ public final class OfflineAppTest {
                     + "')).steps['1'] === undefined;", "Confirming restore did not replace progress");
 
         }
+    }
+
+    private static void verifyInputWithoutJapaneseIme(ActivityScenario<MainActivity> scenario)
+            throws Exception {
+        js(scenario, "window.__nativeInputPool = C.practicePool;"
+                + " state = C.defaults(); save();"
+                + " var word = vocab.find(w => w.ja === '切符');"
+                + " if (!word) throw new Error('Missing course word 切符');"
+                + " window.__nativeInputWord = word;"
+                + " C.practicePool = function() { return [word]; };"
+                + " JoyTraining.start('recall'); return true;");
+        try {
+            tapWebButton(scenario, "[data-action='trainingInputMode'][data-value='kana']");
+            awaitJs(scenario, "var input = document.getElementById('trainingAnswer');"
+                    + " return input && input.readOnly && input.inputMode === 'none';",
+                    "Built-in keyboard should not need a Japanese system IME");
+            tapWebButton(scenario, "[data-action='kanaRow'][data-value='k']");
+            tapWebButton(scenario, "[data-action='kanaInsert'][data-value='き']");
+            tapWebButton(scenario, "[data-action='kanaRow'][data-value='small']");
+            tapWebButton(scenario, "[data-action='kanaInsert'][data-value='っ']");
+            tapWebButton(scenario, "[data-action='kanaRow'][data-value='p']");
+            tapWebButton(scenario, "[data-action='kanaInsert'][data-value='ぷ']");
+            awaitJs(scenario, "return document.getElementById('trainingAnswer').value === 'きっぷ';",
+                    "Screen keys did not compose the actual course word");
+            tapWebButton(scenario, "#trainingForm button[type='submit']");
+            awaitJs(scenario, "var feedback = document.querySelector('.feedback');"
+                    + " var id = window.__nativeInputWord.id;"
+                    + " return feedback && feedback.innerText.includes('Верно, самостоятельно')"
+                    + " && state.review[id] && state.review[id].reps === 1"
+                    + " && !state.mistakes[id]"
+                    + " && document.getElementById('trainingAnswer').disabled;",
+                    "The built-in keyboard answer did not grade correctly");
+
+            js(scenario, "var word = vocab.find(w => w.ja === 'コーヒー');"
+                    + " if (!word) throw new Error('Missing course word コーヒー');"
+                    + " window.__nativeInputWord = word;"
+                    + " C.practicePool = function() { return [word]; };"
+                    + " JoyTraining.start('recall'); return true;");
+            tapWebButton(scenario, "[data-action='trainingInputMode'][data-value='typing']");
+            awaitJs(scenario, "return !document.getElementById('trainingAnswer').readOnly;",
+                    "Typing mode did not enable ordinary keyboard input");
+            for (String invalid : new String[]{"gak", "кофе"}) {
+                assertTrue("Incomplete or Russian input must not count as a learning error",
+                        Boolean.TRUE.equals(js(scenario,
+                                "var before = JSON.stringify(state);"
+                                        + " var input = document.getElementById('trainingAnswer');"
+                                        + " input.value = " + JSONObject.quote(invalid) + ";"
+                                        + " input.dispatchEvent(new Event('input',{bubbles:true}));"
+                                        + " document.getElementById('trainingForm').requestSubmit();"
+                                        + " var status = document.getElementById('trainingInputStatus');"
+                                        + " return before === JSON.stringify(state)"
+                                        + " && !document.querySelector('.feedback')"
+                                        + " && status && status.innerText.trim().length > 0;")));
+            }
+            js(scenario, "var input = document.getElementById('trainingAnswer');"
+                    + " input.value = 'ko-hi-';"
+                    + " input.dispatchEvent(new Event('input',{bubbles:true})); return true;");
+            awaitJs(scenario, "return document.getElementById('trainingPreview').innerText.includes('こーひー');",
+                    "Latin typing did not display its Japanese reading in the release WebView");
+            tapWebButton(scenario, "#trainingForm button[type='submit']");
+            awaitJs(scenario, "var feedback = document.querySelector('.feedback');"
+                    + " var id = window.__nativeInputWord.id;"
+                    + " return feedback && feedback.innerText.includes('Верно, самостоятельно')"
+                    + " && state.review[id] && state.review[id].reps === 1"
+                    + " && !state.mistakes[id];", "Latin input did not grade correctly");
+        } finally {
+            js(scenario, "C.practicePool = window.__nativeInputPool;"
+                    + " delete window.__nativeInputPool; delete window.__nativeInputWord;"
+                    + " state = C.defaults(); save(); setPage('home'); return true;");
+        }
+    }
+
+    /** Tap rendered controls through the device, including WebView CSS-to-pixel conversion. */
+    private static void tapWebButton(ActivityScenario<MainActivity> scenario, String selector)
+            throws Exception {
+        String query = JSONObject.quote(selector);
+        awaitJs(scenario, "var button = document.querySelector(" + query + ");"
+                + " return !!button && !button.disabled;", "Missing enabled control: " + selector);
+        js(scenario, "document.querySelector(" + query + ")"
+                + ".scrollIntoView({block:'center',inline:'center',behavior:'instant'}); return true;");
+        JSONObject point = (JSONObject) js(scenario,
+                "var button = document.querySelector(" + query + ");"
+                        + " var rect = button.getBoundingClientRect();"
+                        + " return {x:rect.left+rect.width/2,y:rect.top+rect.height/2,"
+                        + " width:window.innerWidth};");
+        AtomicReference<int[]> bounds = new AtomicReference<>();
+        scenario.onActivity(activity -> {
+            WebView webView = findWebView(activity.findViewById(android.R.id.content));
+            if (webView == null) throw new AssertionError("WebView missing while tapping input");
+            int[] location = new int[2];
+            webView.getLocationOnScreen(location);
+            bounds.set(new int[]{location[0], location[1], webView.getWidth()});
+        });
+        int[] screen = bounds.get();
+        double scale = screen[2] / point.getDouble("width");
+        int x = screen[0] + (int) Math.round(point.getDouble("x") * scale);
+        int y = screen[1] + (int) Math.round(point.getDouble("y") * scale);
+        assertTrue("Device tap failed for " + selector,
+                UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).click(x, y));
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
     }
 
     private static void clickDialogButton(String resourceId) throws Exception {
